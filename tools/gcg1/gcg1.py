@@ -675,7 +675,8 @@ def cmd_match(a):
 MARKUP = re.compile(r"<[^<>\n]{1,80}>|%[-+0-9.]*[sdfxXc]|\{\d+\}|\\[nrt]|playername|\[:[^\[\]\n]{1,12}\]|#\w{1,20}#|\$\w+")
 MASK = re.compile(r"⟦(\d+)⟧")
 GLOSSARY = """Names and terms (use exactly):
-洛可可 Rococo; 高奈利亚 Cornelia; 朱诺·埃蒙斯 / 朱诺 Juno Emmons / Juno; 诺拉·沐恩 / 诺拉 Nola Moon / Nola;
+洛可可 Rococo; 高奈利亚 Cornelia; 奈乐 Nellie (Cornelia's nickname, NOT Nola); 朱诺·埃蒙斯 / 朱诺 Juno Emmons / Juno;
+诺拉·沐恩 / 诺拉 Nola Moon / Nola; 沐恩 Moon (Nola's family name);
 可可 Coco (Rococo's nickname); 苏小真 / 小真 Su Xiaozhen / Xiaozhen; 菊理千姬 / 千姬 Kikuri Yuki / Yuki; 旦塔林 Dantalian; 洛老爷 Master Luo;
 宫泽管家 Butler Miyazawa; 鹭泽博士 Dr. Sagisawa; 米迦勒上尉 Captain Michael; 斯密特 Schmidt; 弗内乌斯 Forneus;
 佛朗哥 Franco; 摩卡 Mocha; 玛奇朵 Macchiato; 拿铁 Latte; 蜘蛛博士 Dr. Spider; 骨鹰 Bone Hawk; 盗宝娘 Treasure Thief;
@@ -780,7 +781,9 @@ def cmd_translate(a):
     official = load_json(a.official)["items"] if a.official and os.path.exists(a.official) else {}
     out = load_json(a.out) if os.path.exists(a.out) else {"version": 1, "items": {}, "failed": {}, "models": {}}
     items, failed = out["items"], out.setdefault("failed", {})
-    order = [x for x in translate_order(data, official) if x[0] not in items and (a.retry_failed or x[0] not in failed)]
+    redo = a.redo or []
+    order = [x for x in translate_order(data, official)
+             if (x[0] not in items or any(r in x[0] for r in redo)) and (a.retry_failed or x[0] not in failed)]
     if a.start:
         order = order[next((i for i, x in enumerate(order) if a.start in x[2]), 0):]
     total_chars = sum(len(HAN.findall(x[0])) for x in order)
@@ -922,6 +925,7 @@ def main():
     t.add_argument("--max-batches", type=int, default=0)
     t.add_argument("--start", default="", help="start at the first text whose context contains this")
     t.add_argument("--retry-failed", action="store_true")
+    t.add_argument("--redo", nargs="+", help="translate again every text that contains one of these strings")
     t.add_argument("--done-marker", default="")
     t.set_defaults(fn=cmd_translate)
     jdk = r"C:\android-build\jdk\jdk-21.0.13.0.2+1"
